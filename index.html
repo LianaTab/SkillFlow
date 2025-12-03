@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkillFlow – Goal & Skill Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+    <div class="hero__content">
+        <p class="hero__eyebrow">SkillFlow</p>
+        <h1>Set vibrant goals, craft playful steps, celebrate progress.</h1>
+        <p class="hero__subtitle">Keep your learning journey upbeat with step checklists, quick logs, reminders, and share-ready highlights.</p>
+        <div class="hero__actions">
+            <button id="addGoalBtn" class="btn btn--primary">+ Add Goal</button>
+            <button id="shareSummaryBtn" class="btn btn--ghost">Share a highlight</button>
+        </div>
+    </div>
+    <div class="hero__illustration" aria-hidden="true">
+        <div class="planet"></div>
+        <div class="rocket"></div>
+        <div class="sparkles"></div>
+    </div>
+</header>
+
+<main>
+    <section class="notifications" aria-live="polite" id="notificationPanel"></section>
+
+    <section class="quick-log" aria-labelledby="quickLogTitle">
+        <div class="quick-log__head">
+            <h2 id="quickLogTitle">Quick Log</h2>
+            <p>Just wrapped up a focused session? Drop the hours here!</p>
+        </div>
+        <form id="quickLogForm" class="quick-log__form">
+            <label class="form__field">
+                <span>Goal</span>
+                <select id="quickLogGoal" required>
+                    <option value="">Select goal</option>
+                </select>
+            </label>
+            <label class="form__field">
+                <span>Step</span>
+                <select id="quickLogStep" required>
+                    <option value="">Select step</option>
+                </select>
+            </label>
+            <label class="form__field">
+                <span>Hours spent</span>
+                <input type="number" id="quickLogHours" min="0.25" step="0.25" required>
+            </label>
+            <label class="form__field">
+                <span>Notes</span>
+                <input type="text" id="quickLogNote" placeholder="What did you do?">
+            </label>
+            <button type="submit" class="btn btn--primary">Log it!</button>
+        </form>
+    </section>
+
+    <section class="goals" aria-labelledby="goalListTitle">
+        <div class="goals__head">
+            <h2 id="goalListTitle">Your colorful goals</h2>
+            <p>Track progress, tweak reminders, and celebrate milestones.</p>
+        </div>
+        <div id="goalList" class="goal-list" role="list"></div>
+    </section>
+</main>
+
+<template id="goalCardTemplate">
+    <article class="goal-card" role="listitem">
+        <div class="goal-card__top">
+            <div>
+                <h3 class="goal-card__title"></h3>
+                <p class="goal-card__desc"></p>
+            </div>
+            <div class="goal-card__actions">
+                <button class="btn-icon" data-action="share" title="Share progress">
+                    <span class="icon">📤</span>
+                </button>
+                <button class="btn-icon" data-action="edit" title="Edit goal">
+                    <span class="icon">✏️</span>
+                </button>
+                <button class="btn-icon" data-action="delete" title="Delete goal">
+                    <span class="icon">🗑️</span>
+                </button>
+            </div>
+        </div>
+        <div class="goal-card__stats">
+            <div class="donut" aria-label="Progress chart">
+                <svg viewBox="0 0 120 120">
+                    <circle class="donut__bg" cx="60" cy="60" r="54"></circle>
+                    <circle class="donut__fg" cx="60" cy="60" r="54"></circle>
+                </svg>
+                <div class="donut__label">
+                    <span class="donut__value"></span>
+                    <span class="donut__caption">complete</span>
+                </div>
+            </div>
+            <div class="timeline">
+                <div class="timeline__bar">
+                    <div class="timeline__progress"></div>
+                </div>
+                <div class="timeline__caption">
+                    <span class="timeline__date timeline__date--start"></span>
+                    <span class="timeline__date timeline__date--end"></span>
+                </div>
+                <p class="timeline__status"></p>
+            </div>
+        </div>
+        <div class="goal-card__footer">
+            <div>
+                <p class="goal-card__hours"><strong>0 / 0h</strong></p>
+                <p class="goal-card__reminder"></p>
+            </div>
+            <button class="btn btn--secondary" data-action="log">Log hours</button>
+        </div>
+    </article>
+</template>
+
+<div class="modal hidden" id="goalModal" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
+    <div class="modal__content">
+        <header class="modal__header">
+            <h2 id="goalModalTitle">Create goal</h2>
+            <button class="btn-icon" id="closeGoalModal" aria-label="Close dialog">✖️</button>
+        </header>
+        <form id="goalForm" class="modal__body">
+            <input type="hidden" id="goalId">
+            <label class="form__field">
+                <span>Goal name</span>
+                <input type="text" id="goalTitle" required>
+            </label>
+            <label class="form__field">
+                <span>Description</span>
+                <textarea id="goalDescription" rows="2" required></textarea>
+            </label>
+            <label class="form__field">
+                <span>Total hours target</span>
+                <input type="number" id="goalHours" min="1" step="1" required>
+            </label>
+            <fieldset class="steps" id="stepList">
+                <legend>Steps</legend>
+            </fieldset>
+            <button type="button" id="addStepBtn" class="btn btn--ghost">+ Add step</button>
+            <label class="form__field">
+                <span>Reminder interval</span>
+                <select id="goalReminder">
+                    <option value="7">Weekly</option>
+                    <option value="3">Every 3 days</option>
+                    <option value="14">Every 2 weeks</option>
+                    <option value="off">Turned off</option>
+                </select>
+            </label>
+            <footer class="modal__footer">
+                <button type="button" class="btn btn--ghost" id="cancelGoalBtn">Cancel</button>
+                <button type="submit" class="btn btn--primary">Save goal</button>
+            </footer>
+        </form>
+    </div>
+</div>
+
+<div class="modal hidden" id="logModal" role="dialog" aria-modal="true" aria-labelledby="logModalTitle">
+    <div class="modal__content">
+        <header class="modal__header">
+            <h2 id="logModalTitle">Log progress</h2>
+            <button class="btn-icon" id="closeLogModal" aria-label="Close dialog">✖️</button>
+        </header>
+        <form id="logForm" class="modal__body">
+            <input type="hidden" id="logGoalId">
+            <label class="form__field">
+                <span>Step</span>
+                <select id="logStepSelect" required></select>
+            </label>
+            <label class="form__field">
+                <span>Hours spent</span>
+                <input type="number" id="logHours" min="0.25" step="0.25" required>
+            </label>
+            <label class="form__field">
+                <span>Notes</span>
+                <input type="text" id="logNotes" placeholder="Optional details">
+            </label>
+            <footer class="modal__footer">
+                <button type="button" class="btn btn--ghost" id="cancelLogBtn">Cancel</button>
+                <button type="submit" class="btn btn--primary">Add log</button>
+            </footer>
+        </form>
+    </div>
+</div>
+
+<canvas id="confettiCanvas" class="confetti" aria-hidden="true"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" integrity="sha256-RdIvKngakdUSHhDuD1ynjUTduVdJN9WewtG/XAIN5s8=" crossorigin="anonymous"></script>
+<script src="script.js"></script>
+</body>
+</html>
